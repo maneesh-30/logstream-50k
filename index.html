@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#163524">
+  <meta name="description" content="Read, filter and search 50,000 live server logs with never more than 60 rows in the page. Plain HTML, CSS and JavaScript.">
+  <title>LogStream 50K: live log inspector</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23fbfdf9'/%3E%3Cpath d='M0 8h32v8H0zM0 24h32v8H0z' fill='%23bfe0c4'/%3E%3Cpath d='M6 12h14M6 20h20' stroke='%23163524' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <header>
+    <h1>LogStream 50K</h1>
+    <dl class="stats">
+      <div><dt>Total logs</dt><dd id="total">0</dd></div>
+      <div><dt>Filtered count</dt><dd id="filtered">0</dd></div>
+      <div><dt>Active DOM nodes</dt><dd><span id="nodes">0</span> <small>of 60 max</small></dd></div>
+      <div class="errors">
+        <dt>Errors, last minute</dt>
+        <dd><span id="error-rate">0</span> <canvas id="spark" role="img" aria-label="Errors per second over the last minute"></canvas></dd>
+      </div>
+    </dl>
+    <button type="button" id="stream" class="primary">Pause stream</button>
+  </header>
+
+  <div class="tools">
+    <fieldset id="levels">
+      <legend>Levels</legend>
+      <label class="level info"><input type="checkbox" value="INFO" checked> INFO <span id="count-INFO"></span></label>
+      <label class="level warn"><input type="checkbox" value="WARN" checked> WARN <span id="count-WARN"></span></label>
+      <label class="level error"><input type="checkbox" value="ERROR" checked> ERROR <span id="count-ERROR"></span></label>
+      <label class="level debug"><input type="checkbox" value="DEBUG" checked> DEBUG <span id="count-DEBUG"></span></label>
+    </fieldset>
+
+    <form id="search" role="search">
+      <label for="query">Search</label>
+      <input type="search" id="query" placeholder="timeout" autocomplete="off" spellcheck="false" aria-describedby="query-error">
+      <label class="regex"><input type="checkbox" id="regex"> Regex</label>
+      <button type="button" id="previous" title="Previous match (Shift+Enter)" disabled>Previous match</button>
+      <button type="button" id="next" title="Next match (Enter)" disabled>Next match</button>
+      <output id="match-count" for="query"></output>
+      <p id="query-error" role="alert"></p>
+    </form>
+  </div>
+
+  <main>
+    <div class="paper">
+      <div id="viewport" tabindex="0" role="region" aria-label="Log lines">
+        <div id="spacer"></div>
+      </div>
+      <p id="empty" hidden>No logs to show. Turn on at least one level above.</p>
+      <button type="button" id="jump" hidden>Jump to latest</button>
+    </div>
+    <canvas id="map" aria-hidden="true" title="The whole log. Red is errors, amber is warnings, blue is search matches. Click to jump."></canvas>
+  </main>
+  <p id="message" role="status"></p>
+</body>
+</html>
