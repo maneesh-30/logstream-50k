@@ -55,6 +55,22 @@ document.querySelectorAll('.log-row').length
 | Esc | Clear the search |
 | Arrow keys, Page Up, Page Down, Home, End | Scroll, when the log is focused |
 
+## User stories
+
+Every story in the brief is done, with the optional ones:
+
+- [x] 50,000 logs at the start and 25 more every second, with the page still responsive
+- [x] Never more than 60 `.log-row` elements: run `document.querySelectorAll('.log-row').length` in the console at any time
+- [x] Smooth scrolling with a true-to-size scrollbar, and no gaps or overlapping rows
+- [x] Follows new logs, stops as soon as you scroll up, and **Jump to latest** starts it again
+- [x] INFO, WARN, ERROR and DEBUG filters for old and new logs
+- [x] Live search with a match count and highlights: try `timeout`
+- [x] **Next match** and **Previous match** go straight to the row, however far away it is
+- [x] Live totals for all logs, filtered logs and rows in the page, plus **Pause stream**
+- [x] No console errors
+- [x] Optional: regex search with a message for an invalid pattern, and a chart of errors per second
+- [x] Virtual scrolling explained and both questions answered below
+
 ## How it works
 
 `LogStore` ([js/store.js](js/store.js)) keeps three arrays:
