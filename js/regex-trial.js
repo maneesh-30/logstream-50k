@@ -6,7 +6,7 @@
  * shut down, though. So the worker goes first, and the page only ever runs a
  * pattern that has already got through every log.
  */
-const TIME_LIMIT = 600; // ms, for all the logs together
+const TIME_LIMIT = 1000; // ms, for all the logs together
 
 let worker = null;
 let finish = null; // ends the trial that is running, if there is one

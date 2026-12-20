@@ -65,7 +65,7 @@ document.querySelectorAll('.log-row').length
 | `rows` | The logs that pass the level filter. Row *n* on screen is `rows[n]` |
 | `matches` | The row numbers that match the search, in order |
 
-A new log is checked against the filter and the search once, as it arrives. Nothing is scanned again while streaming.
+A new log is checked against the filter and the search once, as it arrives. Nothing is filtered or searched again while streaming.
 
 `VirtualList` ([js/virtual-list.js](js/virtual-list.js)) turns row numbers into elements. Every change only asks for a frame, so any number of logs and scroll events share one update per `requestAnimationFrame`.
 
@@ -73,7 +73,7 @@ Log text is written with `textContent` and text nodes only. The generator sends 
 
 ### Regexes that never finish
 
-A pattern such as `(\w+\s?)+$x` can take longer than a lifetime on a single line, and JavaScript cannot interrupt a regex once it has started. A worker can be shut down from outside, though. So `tryRegex()` ([js/regex-trial.js](js/regex-trial.js)) first runs the pattern over every log in a worker. If that takes more than 600 ms, the worker is stopped and you are asked for a simpler pattern. The page itself only runs patterns that got through.
+A pattern such as `(\w+\s?)+$x` can take longer than a lifetime on a single line, and JavaScript cannot interrupt a regex once it has started. A worker can be shut down from outside, though. So `tryRegex()` ([js/regex-trial.js](js/regex-trial.js)) first runs the pattern over every log in a worker. If that takes more than a second, the worker is stopped and you are asked for a simpler pattern. The page itself only runs patterns that got through.
 
 ### About `generator.js`
 

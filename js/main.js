@@ -30,7 +30,11 @@ const list = new VirtualList({
   createRow,
   bindRow,
   onPinChange: renderJumpButton,
-  onRender: () => { mapIsStale = true; },
+  onRender() {
+    mapIsStale = true;
+    // Counted from the page itself, not from what the code believes it made.
+    $('nodes').textContent = document.querySelectorAll('.log-row').length;
+  },
 });
 
 /* ---------- Rows ---------- */
@@ -175,7 +179,7 @@ async function runSearch(request) {
     problem = `That pattern is not valid yet: ${error.message.replace(/^Invalid regular expression: /, '')}`;
   }
   if (found && isRegex) {
-    const result = await tryRegex(query, store.logs.map((log) => log.text));
+    const result = await tryRegex(query, store.logs.flatMap((log) => [log.text, log.level, log.time]));
     if (request !== searched) return; // the query changed while we waited
     if (result !== 'ok') found = null;
     if (result === 'slow') problem = 'That pattern takes too long to run, so it was stopped. Try a simpler one.';
@@ -224,8 +228,9 @@ $('search').addEventListener('submit', (event) => event.preventDefault());
 $('query').addEventListener('keydown', async (event) => {
   if (event.key === 'Enter') {
     event.preventDefault();
+    const asked = currentSearch();
     await search();
-    goToMatch(event.shiftKey ? -1 : 1);
+    if (asked === currentSearch()) goToMatch(event.shiftKey ? -1 : 1);
   } else if (event.key === 'Escape') {
     $('query').value = '';
     search();
@@ -269,8 +274,6 @@ function jumpToMapPoint(event) {
 function renderCounts() {
   $('total').textContent = number.format(store.logs.length);
   $('filtered').textContent = number.format(store.rows.length);
-  // Counted from the page itself, not from what the code believes it made.
-  $('nodes').textContent = document.querySelectorAll('.log-row').length;
   for (const [level, count] of Object.entries(store.counts)) $(`count-${level}`).textContent = number.format(count);
 
   const { matches } = store;
