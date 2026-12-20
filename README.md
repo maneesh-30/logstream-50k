@@ -39,7 +39,7 @@ document.querySelectorAll('.log-row').length
 - Search with a match count, highlights, and Next and Previous that wrap at the ends
 
 **Optional extras from the brief**
-- Regex search. An unfinished pattern gets an explanation, not an error
+- Regex search. An unfinished pattern gets an explanation, not an error, and one that would freeze the page is stopped
 - A canvas sparkline of errors per second over the last minute
 
 **Beyond the brief**
@@ -70,6 +70,10 @@ A new log is checked against the filter and the search once, as it arrives. Noth
 `VirtualList` ([js/virtual-list.js](js/virtual-list.js)) turns row numbers into elements. Every change only asks for a frame, so any number of logs and scroll events share one update per `requestAnimationFrame`.
 
 Log text is written with `textContent` and text nodes only. The generator sends lines such as `<img src=x onerror=alert(1)>` on purpose, and they show up as text.
+
+### Regexes that never finish
+
+A pattern such as `(\w+\s?)+$x` can take longer than a lifetime on a single line, and JavaScript cannot interrupt a regex once it has started. A worker can be shut down from outside, though. So `tryRegex()` ([js/regex-trial.js](js/regex-trial.js)) first runs the pattern over every log in a worker. If that takes more than 600 ms, the worker is stopped and you are asked for a simpler pattern. The page itself only runs patterns that got through.
 
 ### About `generator.js`
 
@@ -141,6 +145,7 @@ node --test
 | `js/virtual-list.js` | Row pool, `getVisibleRange()`, sticky scroll |
 | `js/store.js` | Logs, filtered rows and matches |
 | `js/search.js` | Text and regex matching |
+| `js/regex-trial.js`, `js/regex-worker.js` | Try a regex in a worker first, with a time limit |
 | `js/charts.js` | The log map and the error sparkline |
 | `js/generator.js` | Makes the logs |
 | `js/main.js` | Streaming, user input and readouts |

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGenerator, LEVELS } from '../js/generator.js';
+import { Worker } from 'node:worker_threads';
+import { tryRegex } from '../js/regex-trial.js';
 import { createMatcher } from '../js/search.js';
 import { LogStore, MAX_LOGS } from '../js/store.js';
 import { getVisibleRange, MAX_ROWS, MAX_VIEWPORT_HEIGHT, OVERSCAN, ROW_HEIGHT } from '../js/virtual-list.js';
@@ -88,6 +90,38 @@ test('regex search works, rejects bad patterns and ignores empty matches', () =>
   assert.equal(createMatcher('x*', true).testLog({ text: 'aaa', level: 'INFO', time: '' }), false);
   assert.equal(createMatcher('x*', true).testLog({ text: 'aax', level: 'INFO', time: '' }), true);
   assert.throws(() => createMatcher('(', true), SyntaxError);
+});
+
+/** Runs the real regex-worker.js on a Node thread, behind the browser's Worker interface. */
+function createNodeWorker() {
+  const thread = new Worker(`
+    const { parentPort } = require('node:worker_threads');
+    globalThis.postMessage = (data) => parentPort.postMessage(data);
+    globalThis.addEventListener = (type, listener) => parentPort.on(type, (data) => listener({ data }));
+    import(${JSON.stringify(new URL('../js/regex-worker.js', import.meta.url).href)});
+  `, { eval: true });
+  const worker = { postMessage: (data) => thread.postMessage(data), terminate: () => thread.terminate() };
+  thread.on('message', (data) => worker.onmessage({ data }));
+  thread.unref(); // an idle worker must not keep the test run open
+  return worker;
+}
+
+test('a regex that would freeze the page is stopped, and the next one still works', async () => {
+  const texts = filledStore(50_000).logs.map((log) => log.text);
+  assert.equal(await tryRegex('5\\d\\d in', texts, createNodeWorker), 'ok');
+  for (const pattern of ['(\\w+\\s?)+$x', '(a|a?)+(\\w|\\s|.)+(\\w|\\s|.)+~']) {
+    assert.equal(await tryRegex(pattern, texts, createNodeWorker), 'slow', pattern);
+  }
+  const abandoned = tryRegex('(\\w+\\s?)+$x', texts, createNodeWorker);
+  assert.equal(await tryRegex('timeout|refused', texts, createNodeWorker), 'ok');
+  assert.equal(await abandoned, 'abandoned');
+});
+
+test('a regex is not used if the worker cannot start', async () => {
+  // Being stopped ends the worker, so the next trial has to start a new one.
+  assert.equal(await tryRegex('(\\w+\\s?)+$x', ['a'.repeat(60)], createNodeWorker, 50), 'slow');
+  assert.equal(await tryRegex('a', [], () => { throw new Error('blocked'); }), 'failed');
+  assert.equal(await tryRegex('a', [], createNodeWorker), 'ok');
 });
 
 test('rowOf finds a log, or the next one when it is filtered out', () => {

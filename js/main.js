@@ -2,6 +2,7 @@
 import { createGenerator } from './generator.js';
 import { LogStore, MAX_LOGS } from './store.js';
 import { createMatcher } from './search.js';
+import { tryRegex } from './regex-trial.js';
 import { ROW_HEIGHT, VirtualList } from './virtual-list.js';
 import { drawMap, ErrorRate } from './charts.js';
 
@@ -143,26 +144,52 @@ $('levels').addEventListener('change', () => {
 /* ---------- Search ---------- */
 
 let searchTimer = 0;
+let searched = ''; // what the results on screen are for
+let searching = null; // settles when the search in progress is done
+const currentSearch = () => JSON.stringify([$('query').value, $('regex').checked]);
+
 $('query').addEventListener('input', () => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(search, 120);
 });
 $('regex').addEventListener('change', search);
 
+/** Searches again if the query has changed. Resolves once the results are in. */
 function search() {
   clearTimeout(searchTimer);
+  if (currentSearch() !== searched) {
+    searched = currentSearch();
+    searching = runSearch(searched);
+  }
+  return searching;
+}
+
+async function runSearch(request) {
+  const query = $('query').value;
+  const isRegex = $('regex').checked;
+  let found = null;
   let problem = '';
   try {
-    matcher = createMatcher($('query').value, $('regex').checked);
+    found = createMatcher(query, isRegex);
   } catch (error) {
-    matcher = null;
-    problem = error.message.replace(/^Invalid regular expression: /, '');
+    problem = `That pattern is not valid yet: ${error.message.replace(/^Invalid regular expression: /, '')}`;
   }
+  if (found && isRegex) {
+    const result = await tryRegex(query, store.logs.map((log) => log.text));
+    if (request !== searched) return; // the query changed while we waited
+    if (result !== 'ok') found = null;
+    if (result === 'slow') problem = 'That pattern takes too long to run, so it was stopped. Try a simpler one.';
+    if (result === 'failed') {
+      problem = 'That pattern could not be checked, so it was not run. Press Enter to try again.';
+      searched = '';
+    }
+  }
+  matcher = found;
   currentMatchId = null;
   store.setMatcher(matcher);
   list.invalidate();
   $('query').setAttribute('aria-invalid', String(Boolean(problem)));
-  $('query-error').textContent = problem && `That pattern is not valid yet: ${problem}`;
+  $('query-error').textContent = problem;
   renderCounts();
 }
 
@@ -194,10 +221,10 @@ function goToMatch(direction) {
 $('next').addEventListener('click', () => goToMatch(1));
 $('previous').addEventListener('click', () => goToMatch(-1));
 $('search').addEventListener('submit', (event) => event.preventDefault());
-$('query').addEventListener('keydown', (event) => {
+$('query').addEventListener('keydown', async (event) => {
   if (event.key === 'Enter') {
     event.preventDefault();
-    search();
+    await search();
     goToMatch(event.shiftKey ? -1 : 1);
   } else if (event.key === 'Escape') {
     $('query').value = '';
