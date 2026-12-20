@@ -44,6 +44,7 @@ document.querySelectorAll('.log-row').length
 
 **Beyond the brief**
 - **A map of the whole log.** The strip on the right squeezes every row into one picture: red for errors, amber for warnings, blue for matches. Click or drag to move
+- Click a line to copy it, or press C to copy the current match
 - Bounded memory: at 150,000 logs the oldest 10,000 are dropped, and the view does not move when it happens
 
 ### Keyboard
@@ -53,6 +54,7 @@ document.querySelectorAll('.log-row').length
 | `/` | Go to the search box |
 | Enter / Shift+Enter | Next / previous match |
 | Esc | Clear the search |
+| C | Copy the current match, when you are not in the search box |
 | Arrow keys, Page Up, Page Down, Home, End | Scroll, when the log is focused |
 
 ## User stories

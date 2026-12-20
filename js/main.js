@@ -81,6 +81,30 @@ function setHighlighted(element, text) {
   element.replaceChildren(...parts, text.slice(from));
 }
 
+/* Rows move and are reused while the log streams, so the line that was pressed
+   may be somewhere else by the time the button comes up. Remember which it was. */
+let pressedId = null;
+$('viewport').addEventListener('pointerdown', (event) => {
+  const row = event.target.closest('.log-row');
+  pressedId = row && event.button === 0 ? Number(row.firstChild.textContent) : null;
+});
+$('viewport').addEventListener('click', () => {
+  // Dragging across a line selects text, which is not a request to copy it all.
+  if (pressedId !== null && getSelection().isCollapsed) copyLog(pressedId);
+  pressedId = null;
+});
+
+async function copyLog(id) {
+  const log = store.rows[store.rowOf(id)];
+  if (log?.id !== id) return; // dropped or filtered out in the meantime
+  try {
+    await navigator.clipboard.writeText(`${log.time} ${log.level} ${log.text}`);
+    say(`Copied line ${number.format(id)}.`);
+  } catch {
+    say('This browser would not copy the line. Select the text and copy it instead.');
+  }
+}
+
 /* ---------- Stream ---------- */
 
 let lastEmit = performance.now();
@@ -237,9 +261,13 @@ $('query').addEventListener('keydown', async (event) => {
   }
 });
 addEventListener('keydown', (event) => {
-  if (event.key !== '/' || event.target.matches('input')) return;
-  event.preventDefault();
-  $('query').focus();
+  if (event.target.matches('input')) return;
+  if (event.key === '/') {
+    event.preventDefault();
+    $('query').focus();
+  } else if (event.key.toLowerCase() === 'c' && !event.ctrlKey && !event.metaKey && !event.altKey && currentMatchId !== null) {
+    copyLog(currentMatchId);
+  }
 });
 
 /* ---------- Jump to latest, and the map ---------- */
@@ -302,7 +330,7 @@ for (let i = 1; i <= 60 * LOGS_PER_SECOND; i++) {
 }
 list.setCount(store.rows.length);
 renderCounts();
-say(`Loaded ${number.format(INITIAL_LOGS)} logs in ${Math.round(performance.now() - loadStart)} ms.`);
+say(`Loaded ${number.format(INITIAL_LOGS)} logs in ${Math.round(performance.now() - loadStart)} ms. Click a line to copy it.`);
 
 lastEmit = performance.now();
 setInterval(() => { if (isStreaming) pump(); }, 1000 / LOGS_PER_SECOND);
